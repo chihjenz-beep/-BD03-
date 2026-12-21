@@ -2825,16 +2825,18 @@ async function genMonthlyReport(){
     }).filter(Boolean);
     if(photoItems.length){
       photoGridHtml=`<div style="margin:12px 0 4px;font-size:11px;font-weight:600;color:#8a9ab0;letter-spacing:.04em">📷 搭乘確認照片</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:8px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:8px">
         ${photoItems.map(({b,photoData,photoTime})=>`
-          <div style="border-radius:8px;overflow:hidden;border:1px solid #dde6f0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.06)">
+          <div style="display:flex;align-items:stretch;border-radius:8px;overflow:hidden;border:1px solid #dde6f0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.06)">
+            <div style="flex:0 0 170px;width:170px;min-width:0">
             ${photoData?`<img src="${driveImgSrc(photoData)}" alt="${b.user}" style="width:100%;height:130px;object-fit:cover;display:block" onerror="this.style.display='none'"
               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
             <div style="display:none;height:130px;align-items:center;justify-content:center;color:#bbb;font-size:11px;background:#f8fafc">無法載入圖片</div>`:''}
             ${b.pSignData?`<div style="border-top:1px solid #edf0f4;background:#fff;padding:4px 8px"><div style="font-size:10px;color:#8a9ab0">乘客簽名</div><img src="${driveImgSrc(b.pSignData)}" alt="乘客簽名" style="width:100%;height:50px;object-fit:contain;display:block"></div>`:''}
-            <div style="padding:6px 10px;border-top:1px solid #edf0f4;background:#f4f8ff">
-              <div style="font-size:12px;font-weight:700;color:#042C53">${b.user}</div>
-              ${photoTime?`<div style="font-size:10px;color:#8a9ab0;margin-top:1px">${photoTime.replace('拍攝時間：','')}</div>`:''}
+            </div>
+            <div style="flex:1;min-width:0;padding:10px 12px;border-left:1px solid #edf0f4;background:#f4f8ff">
+              <div style="font-size:13px;font-weight:700;color:#042C53">${b.user}</div>
+              ${photoTime?`<div style="font-size:11px;color:#8a9ab0;margin-top:4px">${photoTime.replace('拍攝時間：','')}</div>`:''}
             </div>
           </div>`).join('')}
       </div>`;
@@ -3323,14 +3325,16 @@ function genDailyReport(){
       <div style="background:#0C447C;color:#E6F1FB;padding:8px 14px;font-size:12px;font-weight:700;letter-spacing:.05em">
         📷 搭乘確認照片
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:14px;background:#F7F9FC">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:14px;background:#F7F9FC">
         ${photosWithData.map(r=>`
-          <div style="background:#fff;border:1px solid #dde6f0;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+          <div style="display:flex;align-items:stretch;background:#fff;border:1px solid #dde6f0;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+            <div style="flex:0 0 190px;width:190px;min-width:0">
             ${r.photoData?`<img src="${driveImgSrc(r.photoData)}" style="width:100%;display:block;border-radius:6px 6px 0 0" onerror="this.style.display='none'">`:''}
             ${r.pSign?`<div style="padding:4px 10px;border-top:1px solid #edf0f4;background:#fff"><div style="font-size:10px;color:#8099B0">乘客簽名</div><img src="${driveImgSrc(r.pSign)}" style="width:100%;height:56px;object-fit:contain;display:block"></div>`:''}
-            <div style="padding:6px 10px;border-top:1px solid #edf0f4">
-              <div style="font-size:12px;font-weight:700;color:#042C53">${r.b.user}</div>
-              <div style="font-size:10px;color:#8099B0;margin-top:2px">${r.photoTime||''}</div>
+            </div>
+            <div style="flex:1;min-width:0;padding:10px 12px;border-left:1px solid #edf0f4">
+              <div style="font-size:13px;font-weight:700;color:#042C53">${r.b.user}</div>
+              <div style="font-size:11px;color:#8099B0;margin-top:4px">${r.photoTime||''}</div>
             </div>
           </div>`).join('')}
       </div>
