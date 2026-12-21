@@ -1031,7 +1031,7 @@ async function loadBookings(){
                    : (local.photoData && local.photoData.startsWith('http')) ? local.photoData : '';
     const localBase64 = (local.photoData && local.photoData.startsWith('data:')) ? local.photoData : '';
     const cloudBase64 = (b.photoData && b.photoData.startsWith('data:')) ? b.photoData : '';
-    const bestPhoto = cloudUrl || localUrl || localBase64 || cloudBase64;
+    const bestPhoto = cloudUrl || cloudBase64 || localUrl || localBase64; // 雲端為準，本機僅作備援
     // 簽名：雲端 http URL > 本機 http URL > 本機 base64 > 雲端 base64
     // （先前版本只認 http 網址，因此改為 base64 直存 Firestore 後，
     //   其他裝置載入時會把簽名誤判為空，這裡補上 base64 的容錯）
@@ -1039,7 +1039,7 @@ async function loadBookings(){
     const localSignUrl = (local.signUrl && local.signUrl.startsWith('http')) ? local.signUrl : '';
     const localSignBase64 = (local.signUrl && local.signUrl.startsWith('data:')) ? local.signUrl : '';
     const cloudSignBase64 = (b.signUrl && b.signUrl.startsWith('data:')) ? b.signUrl : '';
-    const bestSignUrl = cloudSignUrl || localSignUrl || localSignBase64 || cloudSignBase64;
+    const bestSignUrl = cloudSignUrl || cloudSignBase64 || localSignUrl || localSignBase64; // 雲端為準，避免本機舊簽名蓋掉新簽名
     return {
       ...b,
       id:String(b.id),
@@ -1450,6 +1450,7 @@ function initSignCanvas(){
     _preview.style.display='block';
     document.getElementById('sign-hint').style.display='none';
   } else {
+    driverSignDataUrl=''; signHasMark=false;
     _preview.style.display='none';
   }
 }
