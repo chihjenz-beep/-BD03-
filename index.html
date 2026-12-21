@@ -1615,6 +1615,7 @@ function loadDispatch(){
               <button class="btn btn-o" onclick="startCam(${i})" style="width:100%;justify-content:center;display:flex;align-items:center;gap:8px;padding:14px">
                 <span style="font-size:20px">📷</span> 開啟相機拍照留存
               </button>
+              <button class="btn btn-o btn-sm" onclick="photoFromFile(${i})" style="width:100%;justify-content:center;margin-top:8px">📁 相機無法開啟？改用手機系統拍照／選照片</button>
             </div>
           </div>
           <div style="font-size:11px;font-weight:800;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:6px">
@@ -1734,7 +1735,12 @@ async function startCam(i){
   }catch(e){
     camWrap.style.display='none';
     document.getElementById('photo-idle-'+i).style.display='block';
-    alert('無法開啟相機：'+e.message);
+    let why='';
+    if(!window.isSecureContext||!navigator.mediaDevices) why='此頁面不是在安全連線(https)或此瀏覽器不支援相機。';
+    else if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')) why='相機權限被拒絕。請到瀏覽器網址列旁的鎖頭／網站設定，把「相機」改為允許後重新整理；若是在 LINE 等 App 內建瀏覽器開啟，請改用 Chrome／Safari 開啟。';
+    else if(e&&e.name==='NotFoundError') why='找不到相機裝置。';
+    else if(e&&e.name==='NotReadableError') why='相機被其他程式占用，請先關閉其他使用相機的 App。';
+    alert('無法開啟相機：'+(why||e.message)+'\n\n也可以按「改用手機系統拍照／選照片」。');
   }
 }
 function stopCam(i){
@@ -1767,6 +1773,36 @@ function snapPhoto(i){
   document.getElementById('photo-cam-'+i).style.display='none';
   document.getElementById('photo-idle-'+i).style.display='none';
   document.getElementById('photo-preview-'+i).style.display='block';
+}
+function photoFromFile(i){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    const url=URL.createObjectURL(f);
+    const im=new Image();
+    im.onload=()=>{
+      const maxSide=800;
+      let w=im.naturalWidth,h=im.naturalHeight;
+      if(w>maxSide||h>maxSide){ if(w>=h){h=Math.round(h*maxSide/w);w=maxSide;} else{w=Math.round(w*maxSide/h);h=maxSide;} }
+      const canvas=document.getElementById('photo-canvas-'+i);
+      canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(im,0,0,w,h);
+      URL.revokeObjectURL(url);
+      const imgEl=document.getElementById('photo-img-'+i);
+      imgEl.src=canvas.toDataURL('image/jpeg',0.72);
+      imgEl.dataset.newPhoto='1';
+      const now=new Date();
+      document.getElementById('photo-time-'+i).textContent=
+        `拍攝時間：${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+      document.getElementById('photo-cam-'+i).style.display='none';
+      document.getElementById('photo-idle-'+i).style.display='none';
+      document.getElementById('photo-preview-'+i).style.display='block';
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);alert('無法讀取這張照片，請再試一次');};
+    im.src=url;
+  };
+  inp.click();
 }
 function retakePhoto(i){
   document.getElementById('photo-preview-'+i).style.display='none';
