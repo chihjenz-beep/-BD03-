@@ -669,12 +669,12 @@ tr:hover td{background:#F8FBFD}
     <div class="grid3" id="rec-month-row">
       <div class="field"><label>民國年份</label><input type="number" id="rec-y" value="115" min="115" max="130"></div>
       <div class="field"><label>月份</label><select id="rec-m"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5" selected>5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
-      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px" id="rec-btn-group"><button class="btn btn-p" onclick="genRecord()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordExcel()">匯出 Excel</button></div></div>
+      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px" id="rec-btn-group"><button class="btn btn-p" onclick="genRecord()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportRecordPDF()">匯出 PDF</button></div></div>
     </div>
     <div class="grid3" id="rec-annual-row" style="display:none">
       <div class="field"><label>民國年份</label><input type="number" id="rec-annual-y" value="115" min="115" max="130"></div>
       <div class="field"></div>
-      <div class="field" style="justify-content:flex-end"><label>&amp;nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genAnnualReport()">產生年度總表</button><button class="btn btn-amber" onclick="exportAnnualExcel()">匯出 Excel</button></div></div>
+      <div class="field" style="justify-content:flex-end"><label>&amp;nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genAnnualReport()">產生年度總表</button><button class="btn btn-amber" onclick="exportAnnualExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportRecordPDF()">匯出 PDF</button></div></div>
     </div>
   </div>
   <div id="rec-out"></div>
@@ -687,7 +687,7 @@ tr:hover td{background:#F8FBFD}
     <div class="grid3">
       <div class="field"><label>民國年份</label><input type="number" id="chk-y" value="115" min="115" max="130"></div>
       <div class="field"><label>月份</label><select id="chk-m"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5" selected>5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
-      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genInspect()">產生檢查表</button><button class="btn btn-teal" onclick="inspSelectAll(true)">☑ 一鍵全選</button><button class="btn btn-o" onclick="inspSelectAll(false)">☐ 取消全選</button><button class="btn btn-amber" onclick="exportInspectExcel()">匯出 Excel</button></div></div>
+      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genInspect()">產生檢查表</button><button class="btn btn-teal" onclick="inspSelectAll(true)">☑ 一鍵全選</button><button class="btn btn-o" onclick="inspSelectAll(false)">☐ 取消全選</button><button class="btn btn-amber" onclick="exportInspectExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportInspectPDF()">匯出 PDF</button></div></div>
     </div>
   </div>
   <div id="chk-out"></div>
@@ -700,7 +700,7 @@ tr:hover td{background:#F8FBFD}
     <div class="grid3">
       <div class="field"><label>民國年份</label><input type="number" id="cln-y" value="115" min="115" max="130"></div>
       <div class="field"><label>月份</label><select id="cln-m"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5" selected>5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
-      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genClean()">產生清潔表</button><button class="btn btn-teal" onclick="clnSelectAll(true)">☑ 一鍵全選</button><button class="btn btn-o" onclick="clnSelectAll(false)">☐ 取消全選</button><button class="btn btn-amber" onclick="exportCleanExcel()">匯出 Excel</button></div></div>
+      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn btn-p" onclick="genClean()">產生清潔表</button><button class="btn btn-teal" onclick="clnSelectAll(true)">☑ 一鍵全選</button><button class="btn btn-o" onclick="clnSelectAll(false)">☐ 取消全選</button><button class="btn btn-amber" onclick="exportCleanExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportCleanPDF()">匯出 PDF</button></div></div>
     </div>
   </div>
   <div id="cln-out"></div>
@@ -714,7 +714,7 @@ tr:hover td{background:#F8FBFD}
     <div class="grid3">
       <div class="field"><label>民國年份</label><input type="number" id="vt-y" value="115" min="115" max="130"></div>
       <div class="field"><label>月份</label><select id="vt-m"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5" selected>5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
-      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" onclick="genVitals()">產生月報</button><button class="btn" style="background:#2D6A4F;color:#fff" onclick="randomFillVitals()">🎲 隨機產生本月紀錄</button><button class="btn btn-amber" onclick="exportVitalsExcel()">匯出 Excel</button></div></div>
+      <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" onclick="genVitals()">產生月報</button><button class="btn" style="background:#2D6A4F;color:#fff" onclick="randomFillVitals()">🎲 隨機產生本月紀錄</button><button class="btn btn-amber" onclick="exportVitalsExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportVitalsPDF()">匯出 PDF</button></div></div>
     </div>
   </div>
   <div id="vt-out"></div>
@@ -1945,12 +1945,12 @@ function switchRecordTab(mode){
   document.getElementById('rec-annual-row').style.display = mode==='annual' ? '' : 'none';
   const btnGroup=document.getElementById('rec-btn-group');
   if(mode==='date'){
-    btnGroup.innerHTML=`<button class="btn btn-p" onclick="genRecord()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordExcel()">匯出 Excel</button>`;
+    btnGroup.innerHTML=`<button class="btn btn-p" onclick="genRecord()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportRecordPDF()">匯出 PDF</button>`;
     genRecord();
   }else if(mode==='annual'){
     genAnnualReport();
   }else{
-    btnGroup.innerHTML=`<button class="btn btn-p" onclick="genRecordByUser()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordByUserExcel()">匯出 Excel</button>`;
+    btnGroup.innerHTML=`<button class="btn btn-p" onclick="genRecordByUser()">產生紀錄表</button><button class="btn btn-amber" onclick="exportRecordByUserExcel()">匯出 Excel</button><button class="btn btn-teal" onclick="exportRecordPDF()">匯出 PDF</button>`;
     genRecordByUser();
   }
 }
@@ -3456,6 +3456,88 @@ function exportDailyReportPDF(){
 }
 
 
+
+
+/* ===== 四個模組：匯出 PDF（A4 橫式、自動縮放至頁寬）===== */
+// 以「列印 → 另存 PDF」方式產生；表格寬度超出 A4 橫式可用寬度時，自動縮小以符合頁寬
+function exportModulePDF(outId, fileTitle){
+  const out=document.getElementById(outId);
+  if(!out||!out.querySelector('table')){ alert('請先按「產生」建立表格後再匯出 PDF'); return; }
+  const clone=out.cloneNode(true);
+  // 輸入欄位轉為純文字（clone 不會帶入使用者後來輸入的值，所以逐一對照原件）
+  const o=out.querySelectorAll('input,select,textarea'), c=clone.querySelectorAll('input,select,textarea');
+  o.forEach((src,idx)=>{
+    const dst=c[idx]; if(!dst) return;
+    let txt='';
+    if(src.tagName==='SELECT') txt=(src.selectedOptions[0]&&src.selectedOptions[0].text)||'';
+    else if(src.type==='checkbox'||src.type==='radio') txt=src.checked?'✓':'';
+    else txt=src.value||'';
+    const sp=document.createElement('span');
+    sp.textContent=txt;
+    const cs=getComputedStyle(src);
+    sp.style.color=cs.color; sp.style.fontWeight=cs.fontWeight;
+    dst.replaceWith(sp);
+  });
+  clone.querySelectorAll('button,.no-print').forEach(e=>e.remove());
+  clone.querySelectorAll('div').forEach(d=>{ if(!d.querySelector('table')&&d.textContent.includes('🔒')&&d.textContent.length<120) d.remove(); });
+  const baseCss=Array.from(document.querySelectorAll('style')).map(st=>st.textContent).join('\n');
+  const win=window.open('','_blank','width=1100,height=760');
+  if(!win){ alert('瀏覽器擋住了彈出視窗，請允許此網站的彈出視窗後再試一次'); return; }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+  <title>${fileTitle}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>${baseCss}</style>
+  <style>
+    @page{size:A4 landscape;margin:8mm}
+    html,body{background:#fff!important;margin:0;padding:0;font-family:'Noto Sans TC',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{padding:0}
+    .card{border:none!important;box-shadow:none!important;border-radius:0!important;padding:0 0 6px!important;margin:0 0 8px!important}
+    .tbl-wrap{overflow:visible!important;margin-top:4px}
+    table{min-width:0!important;font-size:11px}
+    th,td{padding:4px 6px!important;position:static!important}
+    thead{display:table-header-group}
+    tr{page-break-inside:avoid;break-inside:avoid}
+    .stats-bar{margin-bottom:8px!important}
+    @media screen{body{padding:12px}}
+    @media print{.no-print{display:none!important}}
+  </style></head><body>
+  <div id="fit">${clone.innerHTML}</div>
+  <div class="no-print" style="text-align:center;margin:16px 0">
+    <button onclick="window.print()" style="padding:10px 28px;background:#042C53;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer">列印 / 儲存 PDF（A4 橫式）</button>
+  </div>
+  <scr`+`ipt>
+    window.addEventListener('load',function(){
+      var run=function(){
+        var w=document.getElementById('fit');
+        var avail=Math.floor((297-16)/25.4*96); // A4 橫式扣除邊界的可用寬度(px)
+        document.body.style.padding='0';
+        w.style.width=avail+'px';
+        var need=w.scrollWidth;
+        w.querySelectorAll('table').forEach(function(t){ need=Math.max(need,t.offsetWidth); });
+        var z=Math.max(0.4,Math.min(1,avail/need));
+        w.style.width='';
+        if(z<1){
+          if('zoom' in document.body.style){ document.body.style.zoom=z; }
+          else{ w.style.transformOrigin='top left'; w.style.transform='scale('+z+')'; w.style.width=(100/z)+'%'; }
+        }
+        setTimeout(function(){ window.print(); },300);
+      };
+      (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(run);
+    });
+  </scr`+`ipt>
+  </body></html>`);
+  win.document.close();
+}
+function exportRecordPDF(){
+  const annual=document.getElementById('rec-tab-annual')&&document.getElementById('rec-tab-annual').classList.contains('active');
+  const byUser=document.getElementById('rec-tab-user')&&document.getElementById('rec-tab-user').classList.contains('active');
+  if(annual){ exportModulePDF('rec-out',`平安家園_BD03_年度服務總表_${document.getElementById('rec-annual-y').value}年`); return; }
+  const y=document.getElementById('rec-y').value, m=document.getElementById('rec-m').value;
+  exportModulePDF('rec-out',`平安家園_BD03_出勤紀錄表${byUser?'_依人別':''}_${y}年${m}月`);
+}
+function exportInspectPDF(){ exportModulePDF('chk-out',`平安家園_BD03_出勤檢查表_${document.getElementById('chk-y').value}年${document.getElementById('chk-m').value}月`); }
+function exportCleanPDF(){ exportModulePDF('cln-out',`平安家園_BD03_清潔消毒紀錄_${document.getElementById('cln-y').value}年${document.getElementById('cln-m').value}月`); }
+function exportVitalsPDF(){ exportModulePDF('vt-out',`平安家園_BD03_生命徵象月報_${document.getElementById('vt-y').value}年${document.getElementById('vt-m').value}月`); }
 
 // ── Sticky header height sync ──
 function syncHeaderHeight(){
