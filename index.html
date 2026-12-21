@@ -255,6 +255,7 @@ tr:hover td{background:#F8FBFD}
 .dp-user-body.open{display:block}
 /* ─── Print ─── */
 .photo-area{background:#F8F9FA;border:1px dashed #CCD1D9;border-radius:4px;padding:14px}
+.psign-area{background:#F8F9FA;border:1px dashed #CCD1D9;border-radius:4px;padding:14px}
 .photo-preview img{border:1px solid #D5D8DC;box-shadow:var(--shadow)}
 @media print{nav,.sys-header,.btn-row,.btn,.bk-del{display:none!important}body{background:#fff}.card{border:none;padding:0;box-shadow:none}.main{padding:0}}
 @media(max-width:640px){
@@ -293,7 +294,7 @@ tr:hover td{background:#F8FBFD}
   td input[type=text],td input[type=time],td input[type=number]{font-size:11px;padding:2px 4px;min-width:48px}
   #daily-report-inner{border-radius:6px}
   #daily-report-inner>div:first-child{padding:12px 14px}
-  .photo-area{padding:10px}
+  .photo-area,.psign-area{padding:10px}
 }
 </style>
 </head>
@@ -1048,6 +1049,7 @@ async function loadBookings(){
       photoData: bestPhoto,
       photoUrl: cloudUrl || localUrl || '',
       photoTime: b.photoTime || local.photoTime || '',
+      pSignData: b.pSignData || local.pSignData || '',
       signUrl: bestSignUrl
     };
   }
@@ -1615,6 +1617,20 @@ function loadDispatch(){
               </button>
             </div>
           </div>
+          <div style="font-size:11px;font-weight:800;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:6px">
+            ✍️ 乘客簽名
+          </div>
+          <div class="psign-area">
+            <div style="position:relative;background:#fff;border:2px solid var(--border);border-radius:8px;overflow:hidden">
+              <img id="psign-preview-${i}" alt="乘客簽名" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none">
+              <canvas id="psign-canvas-${i}" width="600" height="200" style="display:block;width:100%;height:auto;aspect-ratio:3/1;touch-action:none;cursor:crosshair;position:relative"></canvas>
+              <div id="psign-hint-${i}" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#ccc;font-size:13px">請乘客在此手寫簽名</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+              <button class="btn btn-o btn-sm" onclick="clearPassengerSign(${i})">清除重簽</button>
+              <span style="font-size:11px;color:#aaa">簽名後按「確認完成」即自動儲存</span>
+            </div>
+          </div>
           <canvas id="photo-canvas-${i}" style="display:none"></canvas>
         </div>
       </div>
@@ -1622,6 +1638,7 @@ function loadDispatch(){
   setTimeout(()=>{
     items.forEach((b,i)=>{
       initSign(i);
+      initPassengerSign(i,b);
       if(b.photoData){
         const img=document.getElementById('photo-img-'+i);
         const timeEl=document.getElementById('photo-time-'+i);
@@ -1655,6 +1672,55 @@ function calcTotal(date){
 const camStreams={};
 function initSign(i){} // replaced by camera
 function clrSign(i){}  // replaced by camera
+
+// ── 乘客手寫簽名（每位乘客一個簽名板，位於拍照區下方）──
+// 簽名以 PNG base64 存入該筆預約的 pSignData 欄位，與照片同樣隨 Firestore 同步
+const pSignState={};
+function initPassengerSign(i,b){
+  const cv=document.getElementById('psign-canvas-'+i);
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  ctx.strokeStyle='#1a1a2e';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
+  const st=pSignState[i]={mark:false,cleared:false,drawing:false};
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};};
+  const prev=document.getElementById('psign-preview-'+i);
+  const hint=document.getElementById('psign-hint-'+i);
+  const touched=()=>{st.mark=true;st.cleared=false;if(hint)hint.style.display='none';if(prev)prev.style.display='none';};
+  cv.onpointerdown=e=>{
+    e.preventDefault();st.drawing=true;
+    try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+0.01,p.y+0.01);ctx.stroke();touched();
+  };
+  cv.onpointermove=e=>{if(!st.drawing)return;e.preventDefault();const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();};
+  const end=()=>{st.drawing=false;};
+  cv.onpointerup=end;cv.onpointercancel=end;cv.onpointerleave=end;
+  // 已儲存的簽名：僅以獨立 <img> 預覽顯示，不畫入 canvas
+  if(b&&b.pSignData){
+    prev.src=driveImgSrc(b.pSignData);prev.style.display='block';
+    if(hint)hint.style.display='none';
+  }else{
+    if(prev)prev.style.display='none';
+    if(hint)hint.style.display='flex';
+  }
+}
+function clearPassengerSign(i){
+  const cv=document.getElementById('psign-canvas-'+i);
+  if(!cv)return;
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  const st=pSignState[i]||(pSignState[i]={});
+  st.mark=false;st.cleared=true;st.drawing=false;
+  const prev=document.getElementById('psign-preview-'+i);
+  const hint=document.getElementById('psign-hint-'+i);
+  if(prev){prev.style.display='none';prev.removeAttribute('src');}
+  if(hint)hint.style.display='flex';
+}
+// 取得乘客簽名：本次新簽 > 已清除(空) > 既有儲存
+function getPassengerSign(i,b){
+  const st=pSignState[i];
+  if(st&&st.mark){const cv=document.getElementById('psign-canvas-'+i);if(cv)return cv.toDataURL('image/png');}
+  if(st&&st.cleared)return '';
+  return (b&&b.pSignData)||'';
+}
 
 async function startCam(i){
   document.getElementById('photo-idle-'+i).style.display='none';
@@ -1770,6 +1836,8 @@ async function saveDispatch(){
 
     // 簽名：優先用本次新簽名（base64 或既有網址），沒有才沿用舊資料
     const signUrl = driverSignDataUrl || bookings[idx].signUrl || '';
+    // 乘客簽名：優先用本次新簽名，其次沿用舊資料（清除重簽則存為空）
+    const pSignData = getPassengerSign(i,bookings[idx]);
 
     bookings[idx]={...bookings[idx],
       dispatched:true,
@@ -1785,7 +1853,8 @@ async function saveDispatch(){
       photoData: effectivePhoto,
       photoUrl: effectivePhoto&&effectivePhoto.startsWith('http') ? effectivePhoto : (bookings[idx].photoUrl||''),
       photoTime,
-      signUrl
+      signUrl,
+      pSignData
     };
   }
 
@@ -2665,6 +2734,7 @@ async function genMonthlyReport(){
       else if(!b.photoData&&stored.photoData) b.photoData=stored.photoData;
       if(stored.photoTime&&!b.photoTime) b.photoTime=stored.photoTime;
       if(stored.signUrl&&!b.signUrl) b.signUrl=stored.signUrl;
+      if(stored.pSignData&&!b.pSignData) b.pSignData=stored.pSignData;
     }
   });
 
@@ -2714,16 +2784,17 @@ async function genMonthlyReport(){
     const photoItems=dayItems.map(b=>{
       const photoData=b.photoData||'';
       const photoTime=b.photoTime||'';
-      return photoData?{b,photoData,photoTime}:null;
+      return (photoData||b.pSignData)?{b,photoData,photoTime}:null;
     }).filter(Boolean);
     if(photoItems.length){
       photoGridHtml=`<div style="margin:12px 0 4px;font-size:11px;font-weight:600;color:#8a9ab0;letter-spacing:.04em">📷 搭乘確認照片</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:8px">
         ${photoItems.map(({b,photoData,photoTime})=>`
           <div style="border-radius:8px;overflow:hidden;border:1px solid #dde6f0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.06)">
-            <img src="${driveImgSrc(photoData)}" alt="${b.user}" style="width:100%;height:130px;object-fit:cover;display:block" onerror="this.style.display='none'"
+            ${photoData?`<img src="${driveImgSrc(photoData)}" alt="${b.user}" style="width:100%;height:130px;object-fit:cover;display:block" onerror="this.style.display='none'"
               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-            <div style="display:none;height:130px;align-items:center;justify-content:center;color:#bbb;font-size:11px;background:#f8fafc">無法載入圖片</div>
+            <div style="display:none;height:130px;align-items:center;justify-content:center;color:#bbb;font-size:11px;background:#f8fafc">無法載入圖片</div>`:''}
+            ${b.pSignData?`<div style="border-top:1px solid #edf0f4;background:#fff;padding:4px 8px"><div style="font-size:10px;color:#8a9ab0">乘客簽名</div><img src="${driveImgSrc(b.pSignData)}" alt="乘客簽名" style="width:100%;height:50px;object-fit:contain;display:block"></div>`:''}
             <div style="padding:6px 10px;border-top:1px solid #edf0f4;background:#f4f8ff">
               <div style="font-size:12px;font-weight:700;color:#042C53">${b.user}</div>
               ${photoTime?`<div style="font-size:10px;color:#8a9ab0;margin-top:1px">${photoTime.replace('拍攝時間：','')}</div>`:''}
@@ -3184,7 +3255,8 @@ function genDailyReport(){
     const photoData=livePhotoRaw||b.photoData||'';
     const photoTime=document.getElementById('photo-time-'+i)?.textContent||b.photoTime||'';
     total+=gf+rf;
-    return {b,i,gf,rf,gkm,rkm,photoData,photoTime};
+    const pSign=getPassengerSign(i,b);
+    return {b,i,gf,rf,gkm,rkm,photoData,photoTime,pSign};
   });
   const rows=rowData.map(({b,gf,rf,gkm,rkm})=>{
     const gdep=b.gdep||'',garr=b.garr||'',rdep=b.rdep||'',rarr=b.rarr||'';
@@ -3208,7 +3280,7 @@ function genDailyReport(){
   }).join('');
   // 搭乘確認照片區塊
   const rowData2=rowData.map(r=>({...r,photoData:r.b.photoData}));
-  const photosWithData=rowData2.filter(r=>r.photoData);
+  const photosWithData=rowData2.filter(r=>r.photoData||r.pSign);
   const photosHTML=photosWithData.length?`
     <div style="margin-top:16px;border:1px solid #dde6f0;border-radius:8px;overflow:hidden">
       <div style="background:#0C447C;color:#E6F1FB;padding:8px 14px;font-size:12px;font-weight:700;letter-spacing:.05em">
@@ -3217,7 +3289,8 @@ function genDailyReport(){
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:14px;background:#F7F9FC">
         ${photosWithData.map(r=>`
           <div style="background:#fff;border:1px solid #dde6f0;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)">
-            <img src="${driveImgSrc(r.photoData)}" style="width:100%;display:block;border-radius:6px 6px 0 0" onerror="this.style.display='none'">
+            ${r.photoData?`<img src="${driveImgSrc(r.photoData)}" style="width:100%;display:block;border-radius:6px 6px 0 0" onerror="this.style.display='none'">`:''}
+            ${r.pSign?`<div style="padding:4px 10px;border-top:1px solid #edf0f4;background:#fff"><div style="font-size:10px;color:#8099B0">乘客簽名</div><img src="${driveImgSrc(r.pSign)}" style="width:100%;height:56px;object-fit:contain;display:block"></div>`:''}
             <div style="padding:6px 10px;border-top:1px solid #edf0f4">
               <div style="font-size:12px;font-weight:700;color:#042C53">${r.b.user}</div>
               <div style="font-size:10px;color:#8099B0;margin-top:2px">${r.photoTime||''}</div>
