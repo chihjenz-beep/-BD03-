@@ -1971,12 +1971,8 @@ function genAnnualReport(){
   const stats = months.map(m=>{
     const mItems = yearItems.filter(b=>(new Date(b.date+'T12:00:00').getMonth()+1)===m);
     const days = new Set(mItems.map(b=>b.date)).size;
-    const persons = mItems.length;
-    let trips = 0;
-    mItems.forEach(b=>{
-      if(b.gdep||b.garr) trips++;
-      if(b.rdep||b.rarr) trips++;
-    });
+    const trips = sumTrips(mItems);
+    const persons = trips; // 人次＝趟數
     return {m, days, persons, trips, hasData: mItems.length>0};
   });
   const totalDays    = stats.reduce((s,r)=>s+r.days,0);
@@ -1992,7 +1988,7 @@ function genAnnualReport(){
   out.innerHTML=`<div class="card">
     <div class="card-title">BD03 社區式交通接送 年度服務總表 — 民國 ${y} 年</div>
     <div style="margin-bottom:12px;font-size:12px;color:var(--muted)">
-      人次＝每筆預約為1人次；趟次＝有去程計1趟、有回程計1趟（一人來回＝2趟）
+      人次＝趟次：有去程計1趟（1人次）、有回程計1趟（1人次），一人上午、下午各搭乘一次＝2人次、2趟
     </div>
     <div class="tbl-wrap">
       <table>
@@ -2009,7 +2005,7 @@ function genAnnualReport(){
       </table>
     </div>
     <div style="margin-top:10px;font-size:12px;color:var(--t);background:var(--tl);border-radius:8px;padding:8px 14px">
-      ⚠ 趟次統計以派車單實際記錄為準（去程或回程有填寫出發／抵達時間者才計入）
+      ⚠ 人次與趟次統計以派車單實際記錄為準（去程或回程有填寫時間、車資或里程者才計入）
     </div>
   </div>`;
 }
@@ -2024,12 +2020,8 @@ function exportAnnualExcel(){
   const stats = months.map(m=>{
     const mItems = yearItems.filter(b=>(new Date(b.date+'T12:00:00').getMonth()+1)===m);
     const days = new Set(mItems.map(b=>b.date)).size;
-    const persons = mItems.length;
-    let trips = 0;
-    mItems.forEach(b=>{
-      if(b.gdep||b.garr) trips++;
-      if(b.rdep||b.rarr) trips++;
-    });
+    const trips = sumTrips(mItems);
+    const persons = trips; // 人次＝趟數
     return [m+'月', mItems.length?days:'', mItems.length?persons:'', mItems.length?trips:''];
   });
   const totalDays    = stats.reduce((s,r)=>s+(r[1]||0),0);
@@ -2615,6 +2607,14 @@ function numToChinese(num){
   return result+'元整';
 }
 
+// 趟數：去程計 1 趟、回程計 1 趟（有出發／抵達時間、車資或里程即視為有該趟）
+// 人次＝趟數：同一人上午、下午各搭乘一次 → 2 人次、2 趟
+function tripsOf(b){
+  const g=(b.gdep||b.garr||parseFloat(b.gfee)>0||parseFloat(b.gkm)>0)?1:0;
+  const r=(b.rdep||b.rarr||parseFloat(b.rfee)>0||parseFloat(b.rkm)>0)?1:0;
+  return g+r;
+}
+function sumTrips(list){ return list.reduce((n,b)=>n+tripsOf(b),0); }
 function genReceipts(){
  try{
   const y=document.getElementById('rc-y').value;
@@ -2628,7 +2628,7 @@ function genReceipts(){
     const gf=parseFloat(b.gfee)||0, rf=parseFloat(b.rfee)||0;
     if(!byUser[b.user]) byUser[b.user]={total:0,count:0,addr:b.addr||''};
     byUser[b.user].total+=gf+rf;
-    byUser[b.user].count+=1;
+    byUser[b.user].count+=tripsOf(b); // 趟數（去程、回程各 1 趟）
   });
 
   const today=new Date();
@@ -2686,8 +2686,8 @@ function receiptCardHTML(r){
           <td colspan="3" style="padding:4px 0">${r.addr}</td>
         </tr>
         <tr>
-          <td style="padding:4px 0;color:#8099B0">乘車次數</td>
-          <td style="padding:4px 0">${r.count} 次</td>
+          <td style="padding:4px 0;color:#8099B0">乘車趟數</td>
+          <td style="padding:4px 0">${r.count} 趟</td>
           <td style="padding:4px 0;color:#8099B0">開立日期</td>
           <td style="padding:4px 0">${r.issueDate}</td>
         </tr>
@@ -2720,7 +2720,8 @@ function renderReceipts(){
     <div style="margin-bottom:18px">
       <div style="font-size:11px;color:#8099B0;margin-bottom:4px;font-weight:600">▌收執聯</div>
       ${receiptCardHTML(r)}
-      <div style="font-size:11px;color:#8099B0;margin:8px 0 4px;font-weight:600">▌存根聯</div>
+      <div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px;color:#8a8a8a;font-size:12px"><span>✂</span><div style="flex:1;border-top:2px dashed #999"></div><span>沿虛線剪下</span><div style="flex:1;border-top:2px dashed #999"></div></div>
+      <div style="font-size:11px;color:#8099B0;margin:0 0 4px;font-weight:600">▌存根聯</div>
       ${receiptCardHTML(r)}
     </div>
   `).join('<hr style="border:none;border-top:2px dashed #ddd;margin:20px 0">');
@@ -2729,19 +2730,32 @@ function renderReceipts(){
 function exportReceiptsPDF(){
   if(!receiptsCache.length){ alert('請先產生收據'); return; }
   const win=window.open('','_blank','width=900,height=700');
+  // 每位個案一張 A4：上下各半（收執聯／存根聯），正中央為裁切虛線
   const allHtml=receiptsCache.map(r=>`
-    <div style="page-break-after:always">
-      <div style="font-size:11px;color:#8099B0;margin-bottom:6px;font-weight:600">▌收執聯</div>
-      ${receiptCardHTML(r)}
-      <div style="font-size:11px;color:#8099B0;margin:14px 0 6px;font-weight:600">▌存根聯</div>
-      ${receiptCardHTML(r)}
+    <div class="page">
+      <div class="half">
+        <div class="lbl">▌收執聯</div>
+        ${receiptCardHTML(r)}
+      </div>
+      <div class="cut"><span>✂ 沿虛線剪下</span></div>
+      <div class="half">
+        <div class="lbl">▌存根聯</div>
+        ${receiptCardHTML(r)}
+      </div>
     </div>`).join('');
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
   <title>BD03_收據_${document.getElementById('rc-y').value}年${document.getElementById('rc-m').value}月</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body{font-family:'Noto Sans TC',sans-serif;margin:0;padding:16mm;background:#fff}
-    @page{size:A4;margin:10mm}
+    @page{size:A4;margin:0}
+    html,body{margin:0;padding:0;background:#fff;font-family:'Noto Sans TC',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .page{width:210mm;height:296mm;display:flex;flex-direction:column;box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden}
+    .page:last-child{page-break-after:auto;break-after:auto}
+    .half{flex:1 1 0;min-height:0;padding:0 14mm;display:flex;flex-direction:column;justify-content:center}
+    .half > div:last-child{margin-bottom:0!important}
+    .lbl{font-size:11px;color:#8099B0;margin-bottom:6px;font-weight:600}
+    .cut{position:relative;height:0;border-top:2px dashed #777;margin:0 8mm}
+    .cut span{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#fff;padding:0 10px;font-size:11px;color:#777;white-space:nowrap}
   </style></head><body>${allHtml}
   <scr` + `ipt>window.onload=()=>setTimeout(()=>window.print(),400)</scr` + `ipt>
   </body></html>`);
@@ -2793,7 +2807,7 @@ async function genMonthlyReport(){
       </div>
       <div style="background:#fff;border-radius:10px;padding:12px 20px;min-width:100px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07)">
         <div style="font-size:11px;color:#8a9ab0;margin-bottom:3px">服務人次</div>
-        <div style="font-size:26px;font-weight:700;color:#2D7A6A">${items.length}</div>
+        <div style="font-size:26px;font-weight:700;color:#2D7A6A">${sumTrips(items)}</div>
       </div>
       <div style="background:#fff;border-radius:10px;padding:12px 20px;min-width:100px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07)">
         <div style="font-size:11px;color:#8a9ab0;margin-bottom:3px">已派車確認</div>
@@ -2867,7 +2881,7 @@ async function genMonthlyReport(){
         <div>
           <span style="font-weight:700;font-size:14px;color:#042C53">${rocDate}</span>
           <span style="font-size:13px;color:#5a6a82;margin-left:4px">${wd}</span>
-          <span style="margin-left:12px;font-size:11px;background:#042C53;color:#fff;padding:2px 8px;border-radius:10px">${dayItems.length} 人次</span>
+          <span style="margin-left:12px;font-size:11px;background:#042C53;color:#fff;padding:2px 8px;border-radius:10px">${sumTrips(dayItems)} 人次</span>
         </div>
         <div style="font-weight:700;color:#C06030;font-size:14px">NT$ ${Math.round(dayFee).toLocaleString()} ▾</div>
       </div>
@@ -2941,7 +2955,7 @@ async function genMonthlyReport(){
   // ── 月合計 footer ──
   let footerHtml=`
   <div style="padding:16px 24px;background:#042C53;display:flex;justify-content:space-between;align-items:center">
-    <div style="color:#B5D4F4;font-size:13px">月合計　${dates.length} 出車天 ／ ${items.length} 人次</div>
+    <div style="color:#B5D4F4;font-size:13px">月合計　${dates.length} 出車天 ／ ${sumTrips(items)} 人次</div>
     <div style="color:#fff;font-size:20px;font-weight:700">NT$ ${Math.round(totalFee).toLocaleString()}</div>
   </div>`;
 
