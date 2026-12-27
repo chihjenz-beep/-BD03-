@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>即時接送看板</title>
+<style>
+:root{--ink:#10243f;--soft:#66788f;--blue:#0b5ed7;--line:#e1e9f5;--bg:#f4f7fc;--yellow:#ffc400}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;padding:.8rem 1.2rem;background:#fff;border-top:5px solid var(--blue);box-shadow:0 1px 8px #10243f14;font-weight:700;font-size:1.15rem}
+header small{color:var(--soft);font-weight:400}#st{font-size:.8rem;color:var(--soft);background:var(--bg);border-radius:2rem;padding:.25rem .8rem}
+button,input{font:inherit;font-size:.95rem;padding:.45rem .9rem;border:1px solid #c9d6ea;border-radius:.6rem;background:#fff;color:var(--ink)}
+button{cursor:pointer}button:active{transform:scale(.98)}button:focus-visible{outline:3px solid var(--yellow)}
+.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#tick{margin:1rem 1.2rem;padding:1rem 1.3rem;border-radius:.9rem;background:var(--blue);border-left:8px solid var(--yellow);color:#fff;font-size:1.5rem;font-weight:700;letter-spacing:.03em}
+table{width:calc(100% - 2.4rem);margin:0 1.2rem 1.2rem;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:.9rem;overflow:hidden;font-size:1.15rem}
+th{background:#eaf1fd;color:var(--soft);font-size:.85rem;font-weight:700;letter-spacing:.08em;border-bottom:3px solid var(--yellow)}
+th,td{padding:.8rem .6rem;text-align:center}th:first-child,td:first-child{text-align:left;padding-left:1.1rem;font-weight:700}
+td{border-top:1px solid var(--line)}tbody tr:nth-child(even){background:#fafcff}
+.pill{display:inline-block;padding:.1rem .7rem;border-radius:2rem;background:#fff1bf;color:#6b4e00;font-weight:700;font-size:.9em}
+#drive{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr));gap:.8rem;align-items:start;padding:1rem 1.2rem}h2{grid-column:1/-1;font-size:1.15rem;margin:.3rem 0 0}
+.r{background:#fff;border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:.9rem;padding:1rem;box-shadow:0 2px 8px #10243f0d}
+.r.ride{border-left-color:var(--yellow);background:#fffdf4}.r.done{border-left-color:#b9c6da;box-shadow:none}
+.r b{font-size:1.3rem}.plan{float:right;color:var(--blue);font-weight:700}
+.ad{color:var(--soft);font-size:.9rem;line-height:1.6;margin:.35rem 0 .6rem}
+.r input{margin:0 .6rem .4rem 0}
+.big{display:block;width:100%;min-height:3.8rem;margin:.2rem 0 .6rem;font-size:1.3rem;font-weight:700;background:var(--blue);border-color:var(--blue);color:#fff}
+.ride .big{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+html.tv{font-size:1.25vw}html.tv header button{display:none}
+@media(max-width:600px){table{font-size:.85rem;width:calc(100% - 1rem);margin:0 .5rem}th,td{padding:.5rem .2rem}td:first-child,th:first-child{padding-left:.5rem}#tick{margin:.6rem .5rem;font-size:1.15rem}}
+</style></head><body>
+<header><span>即時接送看板 <small id="td"></small></span><span id="st">連線中…</span><span><button id="g">去程</button> <button id="k">回程</button> <button id="m">切換操作／看板</button></span></header>
+<main id="drive"></main>
+<section id="board"><div id="tick"></div><table><thead><tr><th>長輩</th><th>去程預定</th><th>上車</th><th>下車</th><th>回程預定</th><th>上車</th><th>下車</th></tr></thead><tbody id="tb"></tbody></table></section>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBxz9NGnpnF6lzy5TcRGWFOrDYFIVkGpjw",
+  authDomain: "vehicle-b4ae5.firebaseapp.com",
+  projectId: "vehicle-b4ae5",
+  storageBucket: "vehicle-b4ae5.firebasestorage.app",
+  messagingSenderId: "623928657886",
+  appId: "1:623928657886:web:7f8e3513556e2b440b3f4f"
+};
+firebase.initializeApp(firebaseConfig);
+const col=firebase.firestore().collection('bd03_bookings'),$=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0'),hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const d0=new Date(),qd=new URLSearchParams(location.search).get('date'),today=qd||d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mask=n=>{const a=[...String(n)];return a.length<3?a[0]+'○':a[0]+'○'.repeat(a.length-2)+a[a.length-1]};
+const tv=location.hash==='#tv';
+let list=[],leg='g',manual='',drive=!tv;
+if(tv)document.documentElement.className='tv';
+const F=()=>({plan:leg==='g'?'dep':'ret',start:leg+'dep',end:leg+'arr',go:leg+'Go',skip:leg+'Skip'});
+const up=(id,v)=>col.doc(id).update(v).catch(e=>alert('儲存失敗：'+e.message));
+function render(){
+  const live=list.some(b=>b.gGo)?'g':list.some(b=>b.rGo)?'r':'';
+  const auto=!list.some(b=>b.rarr)&&list.some(b=>!b.garr&&!b.gSkip)?'g':'r';
+  leg=(drive&&manual)||live||auto;
+  const f=F(),nm=leg==='g'?'去程':'回程';
+  list.sort((a,b)=>String(a[f.plan]||'99').localeCompare(String(b[f.plan]||'99')));
+  const on=list.filter(b=>b[f.go]),wait=list.filter(b=>!b[f.go]&&!b[f.end]&&!b[f.skip]),names=a=>a.map(b=>mask(b.user)).join('、');
+  $('g').className=leg==='g'?'on':'';$('k').className=leg==='r'?'on':'';
+  $('drive').hidden=!drive;$('board').hidden=drive;
+  const msg=!list.length?'今日沒有預約':!on.length&&!wait.length?nm+'接送全部處理完畢':nm+'｜'+[on.length?'乘車中：'+names(on):'',wait.length?'下一位：'+mask(wait[0].user):''].filter(Boolean).join('　');
+  $('tick').textContent=msg;
+  const cells=(b,l)=>b[l+'Skip']?'<td colspan="2">取消</td>':'<td>'+esc(b[l+'Go']||b[l+'arr']?b[l+'dep']||'—':'—')+'</td><td>'+(b[l+'arr']?esc(b[l+'arr']):b[l+'Go']?'<span class="pill">乘車中</span>':'—')+'</td>';
+  $('tb').innerHTML=list.map(b=>'<tr><td>'+esc(mask(b.user))+'</td><td>'+esc(b.dep)+'</td>'+cells(b,'g')+'<td>'+esc(b.ret)+'</td>'+cells(b,'r')+'</tr>').join('');
+  const btn=(a,id,t,c)=>'<button class="'+(c||'')+'" data-a="'+a+'" data-id="'+id+'">'+t+'</button>';
+  const time=(b,k,t)=>t+' <input type="time" data-id="'+b.key+'" data-k="'+k+'" value="'+esc(b[k])+'"> ';
+  $('drive').innerHTML='<h2>'+nm+'　乘車中 '+on.length+' 人</h2>'+list.map(b=>{
+    const h='<div class="r '+(b[f.go]?'ride':b[f.end]||b[f.skip]?'done':'')+'"><b>'+esc(b.user)+'</b><span class="plan">預定 '+esc(b[f.plan])+'</span><div class="ad">'+esc(b.addr)+' → '+esc(b.dest)+'　'+esc(b.note)+'</div>';
+    if(b[f.skip])return h+'本趟已取消 '+btn('unskip',b.key,'恢復')+'</div>';
+    if(b[f.end])return h+time(b,f.start,'上車')+time(b,f.end,'下車')+btn('undo',b.key,'退回')+'</div>';
+    if(b[f.go])return h+time(b,f.start,'上車')+btn('done',b.key,esc(b.user)+' 下車','big')+btn('undo',b.key,'退回')+'</div>';
+    return h+btn('start',b.key,esc(b.user)+' 上車','big')+btn('skip',b.key,'取消本趟')+'</div>';
+  }).join('');
+}
+$('drive').onclick=e=>{
+  const x=e.target.closest('button');if(!x)return;
+  const {a,id}=x.dataset,f=F(),b=list.find(i=>i.key===id);
+  if(a==='start'&&list.some(i=>i[leg==='g'?'rGo':'gGo']))return alert('另一趟還在接送中，請先完成或退回。');
+  if(a==='start')up(id,{[f.start]:hm(),[f.go]:true});
+  if(a==='done')up(id,{[f.end]:hm(),[f.go]:false});
+  if(a==='skip'&&confirm('取消 '+b.user+' 本趟接送？'))up(id,{[f.skip]:true});
+  if(a==='unskip')up(id,{[f.skip]:false});
+  if(a==='undo')up(id,b[f.end]?{[f.end]:'',[f.go]:true}:{[f.go]:false,[f.start]:''});
+};
+$('drive').onchange=e=>{if(e.target.type==='time'&&e.target.value)up(e.target.dataset.id,{[e.target.dataset.k]:e.target.value})};
+$('g').onclick=()=>{manual='g';render()};$('k').onclick=()=>{manual='r';render()};
+$('m').onclick=()=>{drive=!drive;render()};
+if(qd)$('td').textContent='（測試日期 '+qd+'）';
+col.where('date','==',today).onSnapshot({includeMetadataChanges:true},s=>{
+  list=s.docs.map(d=>({...d.data(),key:d.id}));
+  $('st').textContent=s.metadata.fromCache?'○ 離線／暫存':'● 已同步';render();
+},e=>$('st').textContent='讀取失敗：'+e.message);
+setInterval(()=>{if(new Date().getDate()!==d0.getDate())location.reload()},30000);
+</script></body></html>

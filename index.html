@@ -809,6 +809,7 @@ async function fbSet(docId, data){
 // 預約合併成單一 JSON 文件，累積久了容易超過 Firestore 單一文件 1MB
 // 上限；改成每筆各自一份文件後，只要單張照片不過大就不會有此問題。
 const FB_BOOKINGS_COLLECTION = 'bd03_bookings';
+let bookingBase={}; // 上次同步的內容，存檔時只寫入有改的欄位
 let bookingDocIds=new Set(); // 記錄目前雲端已存在的預約文件 ID，用於偵測刪除
 
 async function fbGetAllBookings(){
@@ -818,6 +819,7 @@ async function fbGetAllBookings(){
     const list=[];
     snap.forEach(doc=>list.push(doc.data()));
     bookingDocIds=new Set(list.map(b=>String(b.id)));
+    bookingBase={};list.forEach(b=>bookingBase[String(b.id)]=JSON.parse(JSON.stringify(b)));
     return {ok:true,data:list};
   }catch(e){
     console.error('fbGetAllBookings 錯誤:',e);
@@ -831,7 +833,11 @@ async function fbSaveAllBookings(list){
     const clean=list.map(b=>JSON.parse(JSON.stringify(b)));
     const currentIds=new Set(clean.map(b=>String(b.id)));
     const ops=[];
-    clean.forEach(b=>ops.push({type:'set',id:String(b.id),data:b}));
+    clean.forEach(b=>{
+      const old=bookingBase[String(b.id)]||{};
+      const diff=Object.fromEntries(Object.entries(b).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(old[k])));
+      if(Object.keys(diff).length)ops.push({type:'set',id:String(b.id),data:diff});
+    });
     bookingDocIds.forEach(id=>{
       if(!currentIds.has(id)) ops.push({type:'delete',id});
     });
@@ -842,12 +848,13 @@ async function fbSaveAllBookings(list){
       const batch=db.batch();
       ops.slice(i,i+CHUNK).forEach(op=>{
         const ref=db.collection(FB_BOOKINGS_COLLECTION).doc(op.id);
-        if(op.type==='set') batch.set(ref,op.data);
+        if(op.type==='set') batch.set(ref,op.data,{merge:true});
         else batch.delete(ref);
       });
       await batch.commit();
     }
     bookingDocIds=currentIds;
+    clean.forEach(b=>bookingBase[String(b.id)]=b);
     return {ok:true};
   }catch(e){
     console.error('fbSaveAllBookings 錯誤:',e);
@@ -1865,6 +1872,15 @@ async function saveDispatch(){
     const photoTime=document.getElementById('photo-time-'+i)?.textContent||bookings[idx].photoTime||'';
     const photoData=bookings[idx].photoData||'';
 
+    // 沒有手動改過的時間欄位，以雲端（live 看板記錄）為準，避免舊畫面蓋掉
+    let cloud={};
+    try{ cloud=(await db.collection(FB_BOOKINGS_COLLECTION).doc(String(b.id)).get()).data()||{}; }catch(e){}
+    const timeVal=f=>{
+      const el=document.getElementById('dp-'+f+'-'+i);
+      if(!el) return bookings[idx][f]||'';
+      return el.value===el.defaultValue ? (cloud[f]||el.value) : el.value;
+    };
+
     // 取得照片來源：優先用 img.src（已渲染），其次用 bookings 快取
     // 注意：乘客區塊未展開時 photoImg 存在但 src 可能為空，直接用 photoData
     const imgSrc = photoImg&&photoImg.src&&!photoImg.src.endsWith(location.href)&&photoImg.src.length>100 ? photoImg.src : '';
@@ -1879,12 +1895,12 @@ async function saveDispatch(){
     bookings[idx]={...bookings[idx],
       dispatched:true,
       phone: bookings[idx].phone || (USERS[bookings[idx].user]&&USERS[bookings[idx].user].phone) || '',
-      gdep:document.getElementById('dp-gdep-'+i)?.value||'',
-      garr:document.getElementById('dp-garr-'+i)?.value||'',
+      gdep:timeVal('gdep'),
+      garr:timeVal('garr'),
       gkm:document.getElementById('dp-gkm-'+i)?.value||'',
       gfee:document.getElementById('dp-gfee-'+i)?.value||'',
-      rdep:document.getElementById('dp-rdep-'+i)?.value||'',
-      rarr:document.getElementById('dp-rarr-'+i)?.value||'',
+      rdep:timeVal('rdep'),
+      rarr:timeVal('rarr'),
       rkm:document.getElementById('dp-rkm-'+i)?.value||'',
       rfee:document.getElementById('dp-rfee-'+i)?.value||'',
       photoData: effectivePhoto,
