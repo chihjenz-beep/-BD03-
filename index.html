@@ -296,6 +296,16 @@ tr:hover td{background:#F8FBFD}
   #daily-report-inner>div:first-child{padding:12px 14px}
   .photo-area,.psign-area{padding:10px}
 }
+/* 派車單個案分頁 */
+#dp-users{display:flex;flex-wrap:wrap;gap:6px 6px}
+#dp-users>div:not(.card){display:contents}
+#dp-users .dp-user-tab{order:0;margin:0;border-radius:8px;gap:6px}
+#dp-users .dp-user-tab .tab-name{min-width:0}
+#dp-users .dp-user-tab span:not(.tab-name),#dp-users .tab-arrow{display:none}
+#dp-users .dp-user-tab.open{background:var(--tm);border-color:var(--tm);border-radius:8px}
+#dp-users .dp-user-tab.open .tab-name{color:#fff}
+#dp-users .dp-user-body{order:1;width:100%}
+#dp-users .dp-user-body .card{border-top:1px solid #AED6F1!important;border-radius:8px}
 </style>
 </head>
 <body>
@@ -1575,7 +1585,7 @@ function loadDispatch(){
       <div class="dp-user-body${i===0?' open':''}" id="dp-body-${i}">
         <div class="card" style="margin-bottom:0;border-top-left-radius:0;border-top:none">
           <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
-            案家：${b.addr} ／ 目的：${b.dest}
+            ${b.gender}　${b.welfare||'一般戶'}${b.companion==='有'?'　有陪同':''}　${b.phone||''}<br>案家：${b.addr} ／ 目的：${b.dest}
           </div>
           <div class="grid2">
             <div>
@@ -1919,12 +1929,9 @@ async function saveDispatch(){
 }
 
 function toggleDpUser(i){
-  const tab=document.querySelectorAll('.dp-user-tab')[i];
-  const body=document.getElementById('dp-body-'+i);
-  const isOpen=tab.classList.contains('open');
-  tab.classList.toggle('open',!isOpen);
-  body.classList.toggle('open',!isOpen);
-  if(!isOpen)initSign(i);
+  document.querySelectorAll('.dp-user-tab').forEach((t,n)=>t.classList.toggle('open',n===i));
+  document.querySelectorAll('.dp-user-body').forEach((el,n)=>el.classList.toggle('open',n===i));
+  initSign(i);
 }
 /* ---- Module 3 ---- */
 function filterByMonth(y,m){
